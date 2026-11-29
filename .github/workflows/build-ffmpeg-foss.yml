@@ -134,7 +134,7 @@ jobs:
             --enable-cross-compile \
             --sysroot=$TOOLCHAIN/sysroot \
             --extra-cflags="-Os -I$PREFIX/include -fPIE" \
-            --extra-ldflags="-Os -L$PREFIX/lib -lsharpyuv -pie" \
+            --extra-ldflags="-Os -L$PREFIX/lib -lsharpyuv -lm -pie" \
             --pkg-config-flags="--static" \
             --enable-gpl \
             --enable-static \
