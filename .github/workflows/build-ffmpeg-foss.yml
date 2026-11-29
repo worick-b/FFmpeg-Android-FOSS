@@ -122,7 +122,8 @@ jobs:
             --enable-libx264 \
             --enable-libvpx \
             --enable-libopus \
-            --enable-libmp3lame
+            --enable-libmp3lame \
+            --enable-libwebp
 
           make -j$(nproc)
           make install
