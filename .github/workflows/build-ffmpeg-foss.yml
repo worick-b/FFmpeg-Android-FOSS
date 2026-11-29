@@ -114,8 +114,8 @@ jobs:
       - name: Compilar FFmpeg 8.1 Estático
         run: |
           export TOOLCHAIN=$NDK/toolchains/llvm/prebuilt/linux-x86_64
-          export PKG_CONFIG_PATH=$PREFIX/lib/pkgconfig
-          export PKG_CONFIG_LIBDIR=$PREFIX/lib/pkgconfig
+          export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
+          export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
 
           git clone --depth 1 --branch n8.1 "https://github.com/FFmpeg/FFmpeg.git" ffmpeg_src
           cd ffmpeg_src
@@ -133,8 +133,8 @@ jobs:
             --pkg-config=pkg-config \
             --enable-cross-compile \
             --sysroot=$TOOLCHAIN/sysroot \
-            --extra-cflags="-Os -flto -I$PREFIX/include -fPIE" \
-            --extra-ldflags="-Os -flto -L$PREFIX/lib -pie" \
+            --extra-cflags="-Os -I$PREFIX/include -fPIE" \
+            --extra-ldflags="-Os -L$PREFIX/lib -lsharpyuv -pie" \
             --pkg-config-flags="--static" \
             --enable-gpl \
             --enable-static \
@@ -147,7 +147,7 @@ jobs:
             --enable-libvpx \
             --enable-libopus \
             --enable-libmp3lame \
-            --enable-libwebp
+            --enable-libwebp || { tail -n 40 ffbuild/config.log; exit 1; }
 
           make -j$(nproc)
           make install
