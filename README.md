@@ -1,9 +1,7 @@
-# FFmpeg & FFprobe 8.1 FOSS for Android
-~Should I Stay or Should I Go
+### `~Should I Stay or Should I Go — FOSS`
 
 ## Features
-
-- **100% FOSS, Offline & Ready-to-Package:**
+- **Offline & Ready-to-Package:**
   * Compiled under **GPL** (`--enable-gpl`) with no proprietary blobs or network protocols (`--disable-network`)
   * Static binaries packaged as `libffmpeg.so` and `libffprobe.so` (`arm64-v8a` and `armeabi-v7a`, API 28+)
 - **Audio:**
