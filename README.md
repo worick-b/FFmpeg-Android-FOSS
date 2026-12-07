@@ -4,7 +4,7 @@
 
 | Category | Details |
 | :--- | :--- |
-| **Offline & Ready** | **GPL** (`--enable-gpl`) with no proprietary blobs or network protocols (`--disable-network`).<br>Static libs `libffmpeg.so` and `libffprobe.so` |
+| **Offline & Ready** | **GPL** (`--enable-gpl`) with no proprietary blobs or network (`--disable-network`).<br>Static libs `libffmpeg.so` and `libffprobe.so` |
 | **Audio** | Enabled `libopus` (Opus), and `libmp3lame` (MP3) |
 | **Video** | Enabled `libx264` (H.264 / AVC — with assembly/NEON enabled for `arm64-v8a`) and `libvpx` (VP8 and VP9 / WebM) |
 | **Image** | Enabled `libwebp` (WEBP) |
