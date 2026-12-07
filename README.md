@@ -4,10 +4,10 @@
 
 | Category | Details |
 | :--- | :--- |
-| **Offline & Ready** | Compiled under **GPL** (`--enable-gpl`) with no proprietary blobs or network protocols (`--disable-network`). Static binaries packaged as `libffmpeg.so` and `libffprobe.so` (`arm64-v8a` and `armeabi-v7a`, API 28+). |
-| **Audio** | Native FFmpeg **AAC** encoder (`aac`), `libopus` (Opus), and `libmp3lame` (MP3). |
-| **Video** | `libx264` (H.264 / AVC — with assembly/NEON enabled for `arm64-v8a`) and `libvpx` (VP8 and VP9 / WebM). |
-| **Native Filters and Formats** | Native decoding for H.265 (HEVC), AV1, AVIF, WebP, MKV, MP4, AVI, OGV, FLAC, WAV, OGG, and WMA. Native video and audio filters (`scale`, `aresample`, `crop`, `fps`, etc.). |
+| **Offline & Ready** | **GPL** (`--enable-gpl`) with no proprietary blobs or network protocols (`--disable-network`).<br>Static libs `libffmpeg.so` and `libffprobe.so` |
+| **Audio** | Enabled `libopus` (Opus), and `libmp3lame` (MP3) |
+| **Video** | Enabled `libx264` (H.264 / AVC — with assembly/NEON enabled for `arm64-v8a`) and `libvpx` (VP8 and VP9 / WebM) |
+| **Image** | Enabled `libwebp` (WEBP) |
 | **It's** | `A personal project, don't expect a dev master blaster (12" Version)`. |
 
 ## License
