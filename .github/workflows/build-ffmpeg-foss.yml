@@ -4,7 +4,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read # Permissão mínima global
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-ffmpeg-foss:
@@ -164,15 +168,28 @@ jobs:
         with:
           name: ffmpeg-${{ matrix.abi }}
           path: FFmpeg-8.1-FOSS-${{ matrix.abi }}.zip
+          retention-days: 7 # Limpa os artefatos intermediários após 7 dias
 
   publish-release:
     needs: build-ffmpeg-foss
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write      # Permite criar/atualizar a Release
+      id-token: write      # Necessário para o attestation OIDC
+      attestations: write  # Grava a prova criptográfica do build
     steps:
       - name: Baixar artefatos
         uses: actions/download-artifact@v8
         with:
           merge-multiple: true
+
+      - name: Gerar checksums SHA256
+        run: sha256sum FFmpeg-8.1-FOSS-*.zip > sha256sums.txt
+
+      - name: Gerar comprovante de origem (Attestation)
+        uses: actions/attest@v4
+        with:
+          subject-path: 'FFmpeg-8.1-FOSS-*.zip'
 
       - name: Publicar na aba Releases
         uses: softprops/action-gh-release@v3
@@ -181,4 +198,6 @@ jobs:
           name: "FOSS"
           body: |
             `Enable x264 / VP9 / Opus / MP3 / WebP`
-          files: FFmpeg-8.1-FOSS-*.zip
+          files: |
+            FFmpeg-8.1-FOSS-*.zip
+            sha256sums.txt
