@@ -1,18 +1,22 @@
 #### `~Should I Stay or Should I Go — FOSS`
 
-## Features
+| Worick B. — FFmpeg 8.1 Android (FOSS) |
+| :--- |
+| Precompiled, static `libffmpeg.so` and `libffprobe.so` binaries for Android with `libx264`, `libvpx`, `libopus`, `libmp3lame`, and `libwebp` enabled. |
 
-| Category | Details |
+## ✨ Features
+
+| Feature | What it does |
 | :--- | :--- |
-| **Offline & Ready** | **GPL** (`--enable-gpl`) with no proprietary blobs or network (`--disable-network`).<br>Static libs `libffmpeg.so` and `libffprobe.so` |
-| **Audio** | Enabled `libopus` (Opus), and `libmp3lame` (MP3) |
-| **Video** | Enabled `libx264` (H.264 / AVC — with assembly/NEON enabled for `arm64-v8a`) and `libvpx` (VP8 and VP9 / WebM) |
-| **Image** | Enabled `libwebp` (WEBP) |
-| **It's** | `A personal project, don't expect a dev master blaster (12" Version)`. |
+| **Offline & FOSS** | Self-contained GPL binaries (`--enable-gpl`) with no proprietary blobs and networking disabled (`--disable-network`). |
+| **Audio Codecs** | `libopus` (Opus) and `libmp3lame` (MP3). |
+| **Video Codecs** | `libx264` (H.264 / AVC with NEON assembly for `arm64-v8a`) and `libvpx` (VP8 / VP9 / WebM). |
+| **Image Codec** | `libwebp` (WebP). |
+| **Disclaimer** | `A personal project, don't expect a dev master blaster (12" Version)`. |
 
-## License
+## ⚖️ License
 
-| Component | License | Details |
+| Component | License | Notes |
 | :--- | :--- | :--- |
-| **FFmpeg & FFprobe Binaries** | **GNU General Public License v2.0+ (GPLv2+)** | Compiled with `--enable-gpl` and `libx264`, following the upstream [FFmpeg](https://ffmpeg.org) license terms. |
-| **Bundled Libraries** | **Permissive & LGPL Licenses** | Includes `libopus` and `libvpx` (`BSD-3-Clause`), and `libmp3lame` (`LGPLv2+`). |
+| **FFmpeg & FFprobe** | **GNU GPLv2+** | Built with `--enable-gpl` and `libx264`, following upstream [FFmpeg](https://ffmpeg.org) terms. |
+| **Bundled Libraries** | **BSD-3-Clause / LGPLv2+** | `libopus`, `libvpx`, and `libwebp` (`BSD-3-Clause`); `libmp3lame` (`LGPLv2+`). |
