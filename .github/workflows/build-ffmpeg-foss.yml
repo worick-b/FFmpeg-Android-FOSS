@@ -178,5 +178,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ffmpeg-foss-v8.1
-          name: "FOSS (x264 / VP9 / Opus / MP3 / WebP)"
+          name: "FOSS"
+          body: |
+            `Enable x264 / VP9 / Opus / MP3 / WebP`
           files: FFmpeg-8.1-FOSS-*.zip
