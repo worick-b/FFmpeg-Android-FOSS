@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read # Permissão mínima global
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -55,6 +55,8 @@ jobs:
           export LD=$CC
           export RANLIB=llvm-ranlib
           export STRIP=llvm-strip
+          export CFLAGS="-Os -pipe -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIC"
+          export CXXFLAGS="$CFLAGS -fno-rtti"
           GH="https://github.com"
 
           git clone --depth 1 "$GH/mirror/x264.git"
@@ -70,6 +72,7 @@ jobs:
           (cd libvpx && ./configure \
             --prefix=$PREFIX \
             --target=${{ matrix.vpx_target }} \
+            --extra-cflags="$CFLAGS" \
             --disable-examples \
             --disable-tools \
             --disable-docs \
@@ -105,7 +108,6 @@ jobs:
             -DANDROID_PLATFORM=android-28 \
             -DCMAKE_INSTALL_PREFIX=$PREFIX \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_FLAGS="-Os -ffunction-sections -fdata-sections" \
             -DBUILD_SHARED_LIBS=OFF \
             -DWEBP_BUILD_ANIM_UTILS=OFF \
             -DWEBP_BUILD_CWEBP=OFF \
@@ -139,8 +141,8 @@ jobs:
             --nm=$TOOLCHAIN/bin/llvm-nm \
             --pkg-config=pkg-config \
             --enable-cross-compile \
-            --extra-cflags="-Os -I$PREFIX/include -fPIE -ffunction-sections -fdata-sections" \
-            --extra-ldflags="-Os -L$PREFIX/lib -lsharpyuv -lm -pie -Wl,--gc-sections -Wl,-z,max-page-size=16384" \
+            --extra-cflags="-Os -pipe -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIE -I$PREFIX/include" \
+            --extra-ldflags="-Os -L$PREFIX/lib -lsharpyuv -lm -pie -Wl,--gc-sections -Wl,-z,max-page-size=16384 -s" \
             --pkg-config-flags="--static" \
             --enable-gpl \
             --enable-static \
@@ -168,15 +170,15 @@ jobs:
         with:
           name: ffmpeg-${{ matrix.abi }}
           path: FFmpeg-8.1-FOSS-${{ matrix.abi }}.zip
-          retention-days: 7 # Limpa os artefatos intermediários após 7 dias
+          retention-days: 7
 
   publish-release:
     needs: build-ffmpeg-foss
     runs-on: ubuntu-24.04
     permissions:
-      contents: write      # Permite criar/atualizar a Release
-      id-token: write      # Necessário para o attestation OIDC
-      attestations: write  # Grava a prova criptográfica do build
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - name: Baixar artefatos
         uses: actions/download-artifact@v8
