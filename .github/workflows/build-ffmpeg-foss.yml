@@ -91,7 +91,8 @@ jobs:
             --host=${{ matrix.host }} \
             --enable-static \
             --disable-shared \
-            --disable-frontend && make -j$(nproc) && make install)
+            --disable-frontend \
+            --disable-decoder && make -j$(nproc) && make install)
 
           git clone --depth 1 "$GH/webmproject/libwebp.git"
           cmake -S libwebp -B libwebp/build \
