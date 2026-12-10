@@ -29,45 +29,41 @@ jobs:
             x264_asm: "--disable-asm"
 
     steps:
-      - name: Instalar dependências do sistema
+      - name: Instalar dependências de build
         run: |
           sudo apt-get update
-          sudo apt-get install -y autoconf automake build-essential cmake git libtool pkg-config texinfo wget yasm nasm ninja-build zip
+          sudo apt-get install -y autoconf automake libtool pkg-config texinfo yasm nasm ninja-build
 
-      - name: Localizar Android NDK pré-instalado
+      - name: Configurar variáveis do NDK
         run: |
           NDK_PATH=$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | tail -n 1)
           echo "NDK=$NDK_PATH" >> $GITHUB_ENV
+          echo "TOOLCHAIN=$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64" >> $GITHUB_ENV
           echo "PREFIX=$PWD/build_${{ matrix.abi }}" >> $GITHUB_ENV
 
       - name: Compilar libx264, libvpx, libopus, libmp3lame e libwebp
         run: |
-          export TOOLCHAIN=$NDK/toolchains/llvm/prebuilt/linux-x86_64
           export PATH="$TOOLCHAIN/bin:$PATH"
-          export AR=$TOOLCHAIN/bin/llvm-ar
-          export CC=$TOOLCHAIN/bin/${{ matrix.clang_target }}-clang
-          export CXX=$TOOLCHAIN/bin/${{ matrix.clang_target }}-clang++
+          export AR=llvm-ar
+          export CC=${{ matrix.clang_target }}-clang
+          export CXX=${{ matrix.clang_target }}-clang++
           export AS=$CC
           export LD=$CC
-          export RANLIB=$TOOLCHAIN/bin/llvm-ranlib
-          export STRIP=$TOOLCHAIN/bin/llvm-strip
+          export RANLIB=llvm-ranlib
+          export STRIP=llvm-strip
           GH="https://github.com"
 
           git clone --depth 1 "$GH/mirror/x264.git"
-          cd x264
-          ./configure \
+          (cd x264 && ./configure \
             --prefix=$PREFIX \
             --host=${{ matrix.host }} \
-            --sysroot=$TOOLCHAIN/sysroot \
             --enable-static \
             --enable-pic \
             --disable-cli \
-            ${{ matrix.x264_asm }}
-          make -j$(nproc) && make install && cd ..
+            ${{ matrix.x264_asm }} && make -j$(nproc) && make install)
 
           git clone --depth 1 "$GH/webmproject/libvpx.git"
-          cd libvpx
-          ./configure \
+          (cd libvpx && ./configure \
             --prefix=$PREFIX \
             --target=${{ matrix.vpx_target }} \
             --disable-examples \
@@ -76,18 +72,26 @@ jobs:
             --disable-unit-tests \
             --enable-vp8 \
             --enable-vp9 \
-            --enable-pic
-          make -j$(nproc) && make install && cd ..
+            --enable-pic && make -j$(nproc) && make install)
 
           git clone --depth 1 "$GH/xiph/opus.git"
-          cd opus && ./autogen.sh
-          ./configure --prefix=$PREFIX --host=${{ matrix.host }} --enable-static --disable-shared --disable-doc --disable-extra-programs
-          make -j$(nproc) && make install && cd ..
+          (cd opus && ./autogen.sh && ./configure \
+            --prefix=$PREFIX \
+            --host=${{ matrix.host }} \
+            --enable-static \
+            --disable-shared \
+            --disable-doc \
+            --disable-extra-programs && make -j$(nproc) && make install)
 
-          git clone --depth 1 "$GH/lameproject/lame.git"
-          cd lame
-          ./configure --prefix=$PREFIX --host=${{ matrix.host }} --enable-static --disable-shared --disable-frontend
-          make -j$(nproc) && make install && cd ..
+          curl -fL "https://sourceforge.net/projects/lame/files/lame/4.1/lame-4.1.tar.gz/download" -o lame.tar.gz
+          mkdir -p lame
+          tar -xzf lame.tar.gz -C lame --strip-components=1
+          (cd lame && ./configure \
+            --prefix=$PREFIX \
+            --host=${{ matrix.host }} \
+            --enable-static \
+            --disable-shared \
+            --disable-frontend && make -j$(nproc) && make install)
 
           git clone --depth 1 "$GH/webmproject/libwebp.git"
           cmake -S libwebp -B libwebp/build \
@@ -113,8 +117,6 @@ jobs:
 
       - name: Compilar FFmpeg 8.1 Estático
         run: |
-          export TOOLCHAIN=$NDK/toolchains/llvm/prebuilt/linux-x86_64
-          export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
           export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
 
           git clone --depth 1 --branch n8.1 "https://github.com/FFmpeg/FFmpeg.git" ffmpeg_src
@@ -132,9 +134,8 @@ jobs:
             --nm=$TOOLCHAIN/bin/llvm-nm \
             --pkg-config=pkg-config \
             --enable-cross-compile \
-            --sysroot=$TOOLCHAIN/sysroot \
-            --extra-cflags="-Os -I$PREFIX/include -fPIE" \
-            --extra-ldflags="-Os -L$PREFIX/lib -lsharpyuv -lm -pie" \
+            --extra-cflags="-Os -I$PREFIX/include -fPIE -ffunction-sections -fdata-sections" \
+            --extra-ldflags="-Os -L$PREFIX/lib -lsharpyuv -lm -pie -Wl,--gc-sections -Wl,-z,max-page-size=16384" \
             --pkg-config-flags="--static" \
             --enable-gpl \
             --enable-static \
@@ -142,7 +143,6 @@ jobs:
             --disable-network \
             --disable-ffplay \
             --disable-doc \
-            --disable-debug \
             --enable-libx264 \
             --enable-libvpx \
             --enable-libopus \
@@ -151,22 +151,31 @@ jobs:
 
           make -j$(nproc)
           make install
-          $TOOLCHAIN/bin/llvm-strip $PREFIX/bin/ffmpeg
-          $TOOLCHAIN/bin/llvm-strip $PREFIX/bin/ffprobe
+          $TOOLCHAIN/bin/llvm-strip $PREFIX/bin/ffmpeg $PREFIX/bin/ffprobe
           cp $PREFIX/bin/ffmpeg $PREFIX/bin/libffmpeg.so
           cp $PREFIX/bin/ffprobe $PREFIX/bin/libffprobe.so
 
-      - name: Empacotar ZIP para Release (${{ matrix.abi }})
-        run: |
-          mkdir -p dist
-          cp build_${{ matrix.abi }}/bin/libffmpeg.so dist/libffmpeg.so
-          cp build_${{ matrix.abi }}/bin/libffprobe.so dist/libffprobe.so
-          cd dist && zip -r ../FFmpeg-8.1-FOSS-${{ matrix.abi }}.zip libffmpeg.so libffprobe.so
+      - name: Empacotar ZIP (${{ matrix.abi }})
+        run: zip -j FFmpeg-8.1-FOSS-${{ matrix.abi }}.zip $PREFIX/bin/libffmpeg.so $PREFIX/bin/libffprobe.so
+
+      - name: Upload do artefato
+        uses: actions/upload-artifact@v6
+        with:
+          name: ffmpeg-${{ matrix.abi }}
+          path: FFmpeg-8.1-FOSS-${{ matrix.abi }}.zip
+
+  publish-release:
+    needs: build-ffmpeg-foss
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Baixar artefatos
+        uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
 
       - name: Publicar na aba Releases
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ffmpeg-foss-v8.1
           name: "FOSS (x264 / VP9 / Opus / MP3 / WebP)"
-          body: |
-          files: FFmpeg-8.1-FOSS-${{ matrix.abi }}.zip
+          files: FFmpeg-8.1-FOSS-*.zip
