@@ -1,4 +1,4 @@
-name: Build FFmpeg 8.1 Android FOSS
+name: Build FOSS
 
 on:
   workflow_dispatch:
