@@ -1,7 +1,5 @@
 #### `~Should I Stay or Should I Go`
 
-> **FFmpeg 8.1 - Precompiled SDK.**
-
 ## ✨ Features
 
 | Feature | What it does |
