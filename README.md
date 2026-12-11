@@ -8,7 +8,7 @@
 | **Architectures** | API 28+ `arm64-v8a` and `armeabi-v7a` with NEON & 16 KB page-size alignment. |
 | **Audio Codecs** | Enable `libopus` (Opus) and `libmp3lame` (MP3). |
 | **Video Codecs** | Enable `libx264` (H.264 / AVC) and `libvpx` (VP8 / VP9 / WebM). |
-| **SDK** | Includes SDK packages (`include` headers + `.a` libraries). |
+| **SDK** | Includes SDK packages (`include` headers + `.so` libraries). |
 | **It's** | `A personal project, don't expect a dev master blaster (12" Version)`. |
 
 ## ⚖️ License
