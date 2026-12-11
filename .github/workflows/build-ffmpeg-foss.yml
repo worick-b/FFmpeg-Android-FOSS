@@ -90,7 +90,7 @@ jobs:
             --disable-doc \
             --disable-extra-programs && make -j$(nproc) && make install)
 
-          curl -fL "https://sourceforge.net" -o lame.tar.gz
+          curl -fL "https://sourceforge.net/projects/lame/files/lame/4.1/lame-4.1.tar.gz/download" -o lame.tar.gz
           mkdir -p lame
           tar -xzf lame.tar.gz -C lame --strip-components=1
           (cd lame && ./configure \
