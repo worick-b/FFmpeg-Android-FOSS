@@ -45,7 +45,7 @@ jobs:
           echo "TOOLCHAIN=$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64" >> $GITHUB_ENV
           echo "PREFIX=$PWD/build_${{ matrix.abi }}" >> $GITHUB_ENV
 
-      - name: Compilar libx264, libvpx, libopus, libmp3lame e libwebp
+      - name: Compilar libx264, libvpx, libopus, libmp3lame
         run: |
           export PATH="$TOOLCHAIN/bin:$PATH"
           export AR=llvm-ar
@@ -101,32 +101,11 @@ jobs:
             --disable-frontend \
             --disable-decoder && make -j$(nproc) && make install)
 
-          git clone --depth 1 "$GH/webmproject/libwebp.git"
-          cmake -S libwebp -B libwebp/build \
-            -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
-            -DANDROID_ABI=${{ matrix.abi }} \
-            -DANDROID_PLATFORM=android-28 \
-            -DCMAKE_INSTALL_PREFIX=$PREFIX \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DBUILD_SHARED_LIBS=OFF \
-            -DWEBP_BUILD_ANIM_UTILS=OFF \
-            -DWEBP_BUILD_CWEBP=OFF \
-            -DWEBP_BUILD_DWEBP=OFF \
-            -DWEBP_BUILD_GIF2WEBP=OFF \
-            -DWEBP_BUILD_IMG2WEBP=OFF \
-            -DWEBP_BUILD_VWEBP=OFF \
-            -DWEBP_BUILD_WEBPINFO=OFF \
-            -DWEBP_BUILD_LIBWEBPMUX=ON \
-            -DWEBP_BUILD_WEBPMUX=OFF \
-            -DWEBP_BUILD_EXTRAS=OFF
-          cmake --build libwebp/build -j$(nproc)
-          cmake --install libwebp/build
-
       - name: Compilar FFmpeg 8.1 Estático
         run: |
           export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
 
-          git clone --depth 1 --branch n8.1 "https://github.com/FFmpeg/FFmpeg.git" ffmpeg_src
+          git clone --depth 1 --branch n8.1 "https://github.com" ffmpeg_src
           cd ffmpeg_src
           ./configure \
             --prefix=$PREFIX \
@@ -141,8 +120,9 @@ jobs:
             --nm=$TOOLCHAIN/bin/llvm-nm \
             --pkg-config=pkg-config \
             --enable-cross-compile \
-            --extra-cflags="-Os -pipe -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIE -I$PREFIX/include" \
-            --extra-ldflags="-Os -L$PREFIX/lib -lsharpyuv -lm -pie -Wl,--gc-sections -Wl,-z,max-page-size=16384 -s" \
+            --enable-pic \
+            --extra-cflags="-Os -pipe -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIC -fPIE -I$PREFIX/include" \
+            --extra-ldflags="-Os -L$PREFIX/lib -lm -pie -Wl,--gc-sections -Wl,-z,max-page-size=16384 -s" \
             --pkg-config-flags="--static" \
             --enable-gpl \
             --enable-static \
@@ -153,8 +133,7 @@ jobs:
             --enable-libx264 \
             --enable-libvpx \
             --enable-libopus \
-            --enable-libmp3lame \
-            --enable-libwebp || { tail -n 40 ffbuild/config.log; exit 1; }
+            --enable-libmp3lame || { tail -n 40 ffbuild/config.log; exit 1; }
 
           make -j$(nproc)
           make install
@@ -162,14 +141,16 @@ jobs:
           cp $PREFIX/bin/ffmpeg $PREFIX/bin/libffmpeg.so
           cp $PREFIX/bin/ffprobe $PREFIX/bin/libffprobe.so
 
-      - name: Empacotar ZIP (${{ matrix.abi }})
-        run: zip -j FFmpeg-8.1-FOSS-${{ matrix.abi }}.zip $PREFIX/bin/libffmpeg.so $PREFIX/bin/libffprobe.so
+      - name: Empacotar ZIPs (${{ matrix.abi }})
+        run: |
+          zip -j FFmpeg-8.1-FOSS-${{ matrix.abi }}.zip $PREFIX/bin/libffmpeg.so $PREFIX/bin/libffprobe.so
+          (cd $PREFIX && zip -r $OLDPWD/FFmpeg-8.1-FOSS-SDK-${{ matrix.abi }}.zip include lib/*.a)
 
-      - name: Upload do artefato
+      - name: Upload dos artefatos
         uses: actions/upload-artifact@v6
         with:
           name: ffmpeg-${{ matrix.abi }}
-          path: FFmpeg-8.1-FOSS-${{ matrix.abi }}.zip
+          path: FFmpeg-8.1-FOSS-*.zip
           retention-days: 7
 
   publish-release:
@@ -184,22 +165,20 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           merge-multiple: true
-
       - name: Gerar checksums SHA256
         run: sha256sum FFmpeg-8.1-FOSS-*.zip > sha256sums.txt
-
       - name: Gerar comprovante de origem (Attestation)
         uses: actions/attest@v4
         with:
           subject-path: 'FFmpeg-8.1-FOSS-*.zip'
-
       - name: Publicar na aba Releases
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ffmpeg-foss-v8.1
           name: "FOSS"
           body: |
-            `Enable x264 / VP9 / Opus / MP3 / WebP`
+            `Enable x264 / VP9 / Opus / MP3`
           files: |
             FFmpeg-8.1-FOSS-*.zip
             sha256sums.txt
+
