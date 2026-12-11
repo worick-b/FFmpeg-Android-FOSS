@@ -1,19 +1,17 @@
 #### `~Should I Stay or Should I Go`
 
-| FFmpeg 8.1 |
-| :--- |
-| Precompiled static binaries & SDK. |
+> **FFmpeg 8.1 - Precompiled SDK.**
 
 ## ✨ Features
 
 | Feature | What it does |
 | :--- | :--- |
-| **Offline & FOSS** | Self-contained GPL binaries (`--enable-gpl`) with no proprietary blobs and networking disabled (`--disable-network`). |
-| **Architectures** | Built for `arm64-v8a` (API 28+, with NEON assembly) and `armeabi-v7a` (API 28+), with 16 KB page-size alignment. |
-| **Audio Codecs** | `libopus` (Opus) and `libmp3lame` (MP3). |
-| **Video Codecs** | `libx264` (H.264 / AVC) and `libvpx` (VP8 / VP9 / WebM). |
-| **Artifacts & SDK** | Includes both ready-to-use `libffmpeg.so` / `libffprobe.so` binaries and static SDK packages (`include` headers + `.a` libraries), verified with SHA256 checksums and GitHub Attestations. |
-| **Disclaimer** | `A personal project, don't expect a dev master blaster (12" Version)`. |
+| **Offline & FOSS** | Self-contained GPL with no proprietary blobs and networking. |
+| **Architectures** | API 28+ `arm64-v8a` and `armeabi-v7a` with NEON & 16 KB page-size alignment. |
+| **Audio Codecs** | Enable `libopus` (Opus) and `libmp3lame` (MP3). |
+| **Video Codecs** | Enable `libx264` (H.264 / AVC) and `libvpx` (VP8 / VP9 / WebM). |
+| **SDK** | Includes SDK packages (`include` headers + `.a` libraries). |
+| **It's** | `A personal project, don't expect a dev master blaster (12" Version)`. |
 
 ## ⚖️ License
 
