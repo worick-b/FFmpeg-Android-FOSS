@@ -1,6 +1,6 @@
 #### `~Should I Stay or Should I Go`
 
-| FFmpeg 8.1 Android |
+| FFmpeg 8.1 |
 | :--- |
 | Precompiled static binaries & SDK. |
 
