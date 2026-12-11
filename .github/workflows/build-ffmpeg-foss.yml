@@ -45,7 +45,7 @@ jobs:
           echo "TOOLCHAIN=$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64" >> $GITHUB_ENV
           echo "PREFIX=$PWD/build_${{ matrix.abi }}" >> $GITHUB_ENV
 
-      - name: Compilar libx264, libvpx, libopus, libmp3lame
+      - name: Compilar libx264, libvpx, libopus e libmp3lame
         run: |
           export PATH="$TOOLCHAIN/bin:$PATH"
           export AR=llvm-ar
@@ -90,7 +90,7 @@ jobs:
             --disable-doc \
             --disable-extra-programs && make -j$(nproc) && make install)
 
-          curl -fL "https://sourceforge.net/projects/lame/files/lame/4.1/lame-4.1.tar.gz/download" -o lame.tar.gz
+          curl -fL "https://sourceforge.net" -o lame.tar.gz
           mkdir -p lame
           tar -xzf lame.tar.gz -C lame --strip-components=1
           (cd lame && ./configure \
@@ -101,7 +101,7 @@ jobs:
             --disable-frontend \
             --disable-decoder && make -j$(nproc) && make install)
 
-      - name: Compilar FFmpeg 8.1 Estático
+      - name: Compilar FFmpeg 8.1 Shared (Sem CLI)
         run: |
           export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
 
@@ -122,13 +122,13 @@ jobs:
             --enable-cross-compile \
             --enable-pic \
             --extra-cflags="-Os -pipe -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIC -I$PREFIX/include" \
-            --extra-ldflags="-Os -L$PREFIX/lib -lm -pie -Wl,--gc-sections -Wl,-z,max-page-size=16384 -s" \
+            --extra-ldflags="-Os -L$PREFIX/lib -lm -Wl,--gc-sections -Wl,-z,max-page-size=16384 -Wl,-Bsymbolic -s" \
             --pkg-config-flags="--static" \
             --enable-gpl \
-            --enable-static \
-            --disable-shared \
+            --enable-shared \
+            --disable-static \
+            --disable-programs \
             --disable-network \
-            --disable-ffplay \
             --disable-doc \
             --enable-libx264 \
             --enable-libvpx \
@@ -137,20 +137,17 @@ jobs:
 
           make -j$(nproc)
           make install
-          $TOOLCHAIN/bin/llvm-strip $PREFIX/bin/ffmpeg $PREFIX/bin/ffprobe
-          cp $PREFIX/bin/ffmpeg $PREFIX/bin/libffmpeg.so
-          cp $PREFIX/bin/ffprobe $PREFIX/bin/libffprobe.so
+          $TOOLCHAIN/bin/llvm-strip --strip-unneeded $PREFIX/lib/*.so
 
-      - name: Empacotar ZIPs (${{ matrix.abi }})
+      - name: Empacotar ZIP SDK (${{ matrix.abi }})
         run: |
-          zip -j FFmpeg-8.1-FOSS-${{ matrix.abi }}.zip $PREFIX/bin/libffmpeg.so $PREFIX/bin/libffprobe.so
-          (cd $PREFIX && zip -r $OLDPWD/FFmpeg-8.1-FOSS-SDK-${{ matrix.abi }}.zip include lib/*.a)
+          (cd $PREFIX && zip -r $OLDPWD/FFmpeg-8.1-FOSS-SDK-${{ matrix.abi }}.zip include lib/*.so)
 
       - name: Upload dos artefatos
         uses: actions/upload-artifact@v6
         with:
           name: ffmpeg-${{ matrix.abi }}
-          path: FFmpeg-8.1-FOSS-*.zip
+          path: FFmpeg-8.1-FOSS-SDK-*.zip
           retention-days: 7
 
   publish-release:
@@ -166,19 +163,18 @@ jobs:
         with:
           merge-multiple: true
       - name: Gerar checksums SHA256
-        run: sha256sum FFmpeg-8.1-FOSS-*.zip > sha256sums.txt
+        run: sha256sum FFmpeg-8.1-FOSS-SDK-*.zip > sha256sums.txt
       - name: Gerar comprovante de origem (Attestation)
         uses: actions/attest@v4
         with:
-          subject-path: 'FFmpeg-8.1-FOSS-*.zip'
+          subject-path: 'FFmpeg-8.1-FOSS-SDK-*.zip'
       - name: Publicar na aba Releases
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ffmpeg-foss-v8.1
           name: "FOSS"
           body: |
-            `Enable x264 / VP9 / Opus / MP3`
+            `FFmpeg 8.1 Android Shared SDK (x264 / VP9 / Opus / MP3)`
           files: |
-            FFmpeg-8.1-FOSS-*.zip
+            FFmpeg-8.1-FOSS-SDK-*.zip
             sha256sums.txt
-
