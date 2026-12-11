@@ -121,7 +121,7 @@ jobs:
             --pkg-config=pkg-config \
             --enable-cross-compile \
             --enable-pic \
-            --extra-cflags="-Os -pipe -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIC -fPIE -I$PREFIX/include" \
+            --extra-cflags="-Os -pipe -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIC -I$PREFIX/include" \
             --extra-ldflags="-Os -L$PREFIX/lib -lm -pie -Wl,--gc-sections -Wl,-z,max-page-size=16384 -s" \
             --pkg-config-flags="--static" \
             --enable-gpl \
