@@ -1,6 +1,6 @@
-#### `~Should I Stay or Should I Go — FOSS`
+#### `~Should I Stay or Should I Go`
 
-| Worick B. — FFmpeg 8.1 Android (FOSS) |
+| FFmpeg 8.1 Android |
 | :--- |
 | Precompiled, static `libffmpeg.so` and `libffprobe.so` binaries (plus static SDK archives) for Android with `libx264`, `libvpx`, `libopus`, and `libmp3lame` enabled. |
 
