@@ -159,9 +159,9 @@ jobs:
             --enable-demuxer=matroska,mov \
             --enable-muxer=matroska,mp4 \
             --enable-parser=h264,hevc,opus \
-            --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,extract_extradata		  
-		  
-      - name: Gerar checksums SHA256
+            --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,extract_extradata
+      
+	  - name: Gerar checksums SHA256
         run: sha256sum FFmpeg-8.1-FOSS-*.zip > sha256sums.txt
 		  
       - name: Publicar na aba Releases
