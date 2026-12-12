@@ -144,7 +144,21 @@ jobs:
             )
 
             $TOOLCHAIN/bin/llvm-strip --strip-unneeded "$OUT_PREFIX/lib/"*.so
-            (cd "$OUT_PREFIX" && zip -r "$WORK_ROOT/FFmpeg-8.1-FOSS-${PROFILE_NAME}-${{ matrix.abi }}.zip" include lib/*.so)
+
+            mkdir -p "$OUT_PREFIX/licenses"
+            cp "$WORK_ROOT/ffmpeg_src/COPYING.LGPLv2.1" "$OUT_PREFIX/licenses/FFmpeg-LGPLv2.1.txt"
+            case "$PROFILE_NAME" in
+              SDK)
+                cp "$WORK_ROOT/libvpx/LICENSE" "$OUT_PREFIX/licenses/libvpx-LICENSE.txt"
+                cp "$WORK_ROOT/opus/COPYING" "$OUT_PREFIX/licenses/opus-COPYING.txt"
+                cp "$WORK_ROOT/lame/COPYING" "$OUT_PREFIX/licenses/lame-COPYING.txt"
+                ;;
+              AudioOnly)
+                cp "$WORK_ROOT/opus/COPYING" "$OUT_PREFIX/licenses/opus-COPYING.txt"
+                ;;
+            esac
+
+            (cd "$OUT_PREFIX" && zip -r "$WORK_ROOT/FFmpeg-8.1-FOSS-${PROFILE_NAME}-${{ matrix.abi }}.zip" include lib/*.so licenses)
           }
 
           build_profile "SDK" \
