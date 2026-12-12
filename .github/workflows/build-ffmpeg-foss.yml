@@ -13,6 +13,9 @@ concurrency:
 jobs:
   build-ffmpeg-foss:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
     strategy:
       fail-fast: false
       matrix:
@@ -62,6 +65,8 @@ jobs:
             --prefix=$DEPS_PREFIX \
             --target=${{ matrix.vpx_target }} \
             --extra-cflags="$CFLAGS" \
+            --enable-static \
+            --disable-shared \
             --disable-examples \
             --disable-tools \
             --disable-docs \
@@ -79,7 +84,7 @@ jobs:
             --disable-doc \
             --disable-extra-programs && make -j$(nproc) && make install)
 
-          curl -fL "https://sourceforge.net/projects/lame/files/lame/4.1/lame-4.1.tar.gz/download" -o lame.tar.gz
+          curl -fL "https://sourceforge.net" -o lame.tar.gz
           mkdir -p lame
           tar -xzf lame.tar.gz -C lame --strip-components=1
           (cd lame && ./configure \
@@ -93,17 +98,18 @@ jobs:
       - name: Clonar FFmpeg 8.1 e compilar os 3 perfis LGPL
         run: |
           export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
-          git clone --depth 1 --branch n8.1 "https://github.com/FFmpeg/FFmpeg.git" ffmpeg_src
+          WORK_ROOT="$PWD"
+          git clone --depth 1 --branch n8.1 "https://github.com" "$WORK_ROOT/ffmpeg_src"
 
           build_profile() {
             PROFILE_NAME="$1"
             shift
-            OUT_PREFIX="$PWD/out_${PROFILE_NAME}_${{ matrix.abi }}"
+            OUT_PREFIX="$WORK_ROOT/out_${PROFILE_NAME}_${{ matrix.abi }}"
             mkdir -p "$OUT_PREFIX"
-            rm -rf "$PWD/build_work"
-            mkdir -p "$PWD/build_work"
+            rm -rf "$WORK_ROOT/build_work"
+            mkdir -p "$WORK_ROOT/build_work"
 
-            (cd "$PWD/build_work" && "$OLDPWD/ffmpeg_src/configure" \
+            (cd "$WORK_ROOT/build_work" && "$WORK_ROOT/ffmpeg_src/configure" \
               --prefix="$OUT_PREFIX" \
               --target-os=android \
               --arch=${{ matrix.arch }} \
@@ -118,7 +124,8 @@ jobs:
               --enable-cross-compile \
               --enable-pic \
               --extra-cflags="-Os -pipe -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIC -I$DEPS_PREFIX/include" \
-              --extra-ldflags="-Os -L$DEPS_PREFIX/lib -lm -Wl,--gc-sections -Wl,-z,max-page-size=16384 -Wl,-Bsymbolic -s" \
+              --extra-ldflags="-Os -L$DEPS_PREFIX/lib -Wl,--gc-sections -Wl,-z,max-page-size=16384 -Wl,-Bsymbolic -s" \
+              --extra-libs="-lmediandk -landroid -llog -lm -lz" \
               --pkg-config-flags="--static" \
               --disable-gpl \
               --enable-shared \
@@ -130,7 +137,7 @@ jobs:
               make -j$(nproc) && make install)
 
             $TOOLCHAIN/bin/llvm-strip --strip-unneeded "$OUT_PREFIX/lib/"*.so
-            (cd "$OUT_PREFIX" && zip -r "$OLDPWD/FFmpeg-8.1-FOSS-${PROFILE_NAME}-${{ matrix.abi }}.zip" include lib/*.so)
+            (cd "$OUT_PREFIX" && zip -r "$WORK_ROOT/FFmpeg-8.1-FOSS-${PROFILE_NAME}-${{ matrix.abi }}.zip" include lib/*.so)
           }
 
           build_profile "SDK" \
@@ -160,10 +167,10 @@ jobs:
             --enable-muxer=matroska,mp4 \
             --enable-parser=h264,hevc,opus \
             --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,extract_extradata
-      
-	  - name: Gerar checksums SHA256
-        run: sha256sum FFmpeg-8.1-FOSS-*.zip > sha256sums.txt
-		  
+
+      - name: Gerar checksums SHA256
+        run: sha256sum FFmpeg-8.1-FOSS-*-${{ matrix.abi }}.zip > sha256sums-${{ matrix.abi }}.txt
+
       - name: Publicar na aba Releases
         uses: softprops/action-gh-release@v3
         with:
@@ -172,8 +179,8 @@ jobs:
           body: |
             `FFmpeg 8.1 Android LGPL Shared SDKs (SDK / AudioOnly / MuxDemux)`
           files: |
-            FFmpeg-8.1-FOSS-*.zip
-            sha256sums.txt
+            FFmpeg-8.1-FOSS-*-${{ matrix.abi }}.zip
+            sha256sums-${{ matrix.abi }}.txt
 
       - name: Limpar execuções antigas do Actions (apenas se o build passou)
         env:
