@@ -23,14 +23,12 @@ jobs:
             host: aarch64-linux-android
             clang_target: aarch64-linux-android28
             vpx_target: arm64-android-gcc
-            x264_asm: ""
           - abi: armeabi-v7a
             arch: arm
             cpu: armv7-a
             host: armv7a-linux-androideabi
             clang_target: armv7a-linux-androideabi28
             vpx_target: armv7-android-gcc
-            x264_asm: "--disable-asm"
 
     steps:
       - name: Instalar dependências de build
@@ -43,9 +41,9 @@ jobs:
           NDK_PATH=$(ls -d /usr/local/lib/android/sdk/ndk/* | sort -V | tail -n 1)
           echo "NDK=$NDK_PATH" >> $GITHUB_ENV
           echo "TOOLCHAIN=$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64" >> $GITHUB_ENV
-          echo "PREFIX=$PWD/build_${{ matrix.abi }}" >> $GITHUB_ENV
+          echo "DEPS_PREFIX=$PWD/deps_${{ matrix.abi }}" >> $GITHUB_ENV
 
-      - name: Compilar libx264, libvpx, libopus e libmp3lame
+      - name: Compilar libvpx, libopus e libmp3lame
         run: |
           export PATH="$TOOLCHAIN/bin:$PATH"
           export AR=llvm-ar
@@ -59,18 +57,9 @@ jobs:
           export CXXFLAGS="$CFLAGS"
           GH="https://github.com"
 
-          git clone --depth 1 "$GH/mirror/x264.git"
-          (cd x264 && ./configure \
-            --prefix=$PREFIX \
-            --host=${{ matrix.host }} \
-            --enable-static \
-            --enable-pic \
-            --disable-cli \
-            ${{ matrix.x264_asm }} && make -j$(nproc) && make install)
-
           git clone --depth 1 "$GH/webmproject/libvpx.git"
           (cd libvpx && ./configure \
-            --prefix=$PREFIX \
+            --prefix=$DEPS_PREFIX \
             --target=${{ matrix.vpx_target }} \
             --extra-cflags="$CFLAGS" \
             --disable-examples \
@@ -83,7 +72,7 @@ jobs:
 
           git clone --depth 1 "$GH/xiph/opus.git"
           (cd opus && ./autogen.sh && ./configure \
-            --prefix=$PREFIX \
+            --prefix=$DEPS_PREFIX \
             --host=${{ matrix.host }} \
             --enable-static \
             --disable-shared \
@@ -94,87 +83,103 @@ jobs:
           mkdir -p lame
           tar -xzf lame.tar.gz -C lame --strip-components=1
           (cd lame && ./configure \
-            --prefix=$PREFIX \
+            --prefix=$DEPS_PREFIX \
             --host=${{ matrix.host }} \
             --enable-static \
             --disable-shared \
             --disable-frontend \
             --disable-decoder && make -j$(nproc) && make install)
 
-      - name: Compilar FFmpeg 8.1 Shared (Sem CLI)
+      - name: Clonar FFmpeg 8.1 e compilar os 3 perfis LGPL
         run: |
-          export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
-
+          export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
           git clone --depth 1 --branch n8.1 "https://github.com/FFmpeg/FFmpeg.git" ffmpeg_src
-          cd ffmpeg_src
-          ./configure \
-            --prefix=$PREFIX \
-            --target-os=android \
-            --arch=${{ matrix.arch }} \
-            --cpu=${{ matrix.cpu }} \
-            --cc=$TOOLCHAIN/bin/${{ matrix.clang_target }}-clang \
-            --cxx=$TOOLCHAIN/bin/${{ matrix.clang_target }}-clang++ \
-            --ar=$TOOLCHAIN/bin/llvm-ar \
-            --ranlib=$TOOLCHAIN/bin/llvm-ranlib \
-            --strip=$TOOLCHAIN/bin/llvm-strip \
-            --nm=$TOOLCHAIN/bin/llvm-nm \
-            --pkg-config=pkg-config \
-            --enable-cross-compile \
-            --enable-pic \
-            --extra-cflags="-Os -pipe -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIC -I$PREFIX/include" \
-            --extra-ldflags="-Os -L$PREFIX/lib -lm -Wl,--gc-sections -Wl,-z,max-page-size=16384 -Wl,-Bsymbolic -s" \
-            --pkg-config-flags="--static" \
-            --enable-gpl \
-            --enable-shared \
-            --disable-static \
-            --disable-programs \
-            --disable-network \
-            --disable-doc \
-            --enable-libx264 \
+
+          build_profile() {
+            PROFILE_NAME="$1"
+            shift
+            OUT_PREFIX="$PWD/out_${PROFILE_NAME}_${{ matrix.abi }}"
+            mkdir -p "$OUT_PREFIX"
+            rm -rf "$PWD/build_work"
+            mkdir -p "$PWD/build_work"
+
+            (cd "$PWD/build_work" && "$OLDPWD/ffmpeg_src/configure" \
+              --prefix="$OUT_PREFIX" \
+              --target-os=android \
+              --arch=${{ matrix.arch }} \
+              --cpu=${{ matrix.cpu }} \
+              --cc=$TOOLCHAIN/bin/${{ matrix.clang_target }}-clang \
+              --cxx=$TOOLCHAIN/bin/${{ matrix.clang_target }}-clang++ \
+              --ar=$TOOLCHAIN/bin/llvm-ar \
+              --ranlib=$TOOLCHAIN/bin/llvm-ranlib \
+              --strip=$TOOLCHAIN/bin/llvm-strip \
+              --nm=$TOOLCHAIN/bin/llvm-nm \
+              --pkg-config=pkg-config \
+              --enable-cross-compile \
+              --enable-pic \
+              --extra-cflags="-Os -pipe -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIC -I$DEPS_PREFIX/include" \
+              --extra-ldflags="-Os -L$DEPS_PREFIX/lib -lm -Wl,--gc-sections -Wl,-z,max-page-size=16384 -Wl,-Bsymbolic -s" \
+              --pkg-config-flags="--static" \
+              --disable-gpl \
+              --enable-shared \
+              --disable-static \
+              --disable-programs \
+              --disable-network \
+              --disable-doc \
+              "$@" || { tail -n 40 ffbuild/config.log; exit 1; }
+              make -j$(nproc) && make install)
+
+            $TOOLCHAIN/bin/llvm-strip --strip-unneeded "$OUT_PREFIX/lib/"*.so
+            (cd "$OUT_PREFIX" && zip -r "$OLDPWD/FFmpeg-8.1-FOSS-${PROFILE_NAME}-${{ matrix.abi }}.zip" include lib/*.so)
+          }
+
+          build_profile "SDK" \
+            --enable-mediacodec \
+            --enable-jni \
+            --enable-encoder=h264_mediacodec,hevc_mediacodec \
             --enable-libvpx \
             --enable-libopus \
-            --enable-libmp3lame || { tail -n 40 ffbuild/config.log; exit 1; }
+            --enable-libmp3lame
 
-          make -j$(nproc)
-          make install
-          $TOOLCHAIN/bin/llvm-strip --strip-unneeded $PREFIX/lib/*.so
+          build_profile "AudioOnly" \
+            --disable-avdevice \
+            --disable-swscale \
+            --disable-encoders \
+            --disable-muxers \
+            --disable-filters \
+            --enable-filter=abuffer,abuffersink,atempo \
+            --enable-libopus
 
-      - name: Empacotar ZIP SDK (${{ matrix.abi }})
-        run: |
-          (cd $PREFIX && zip -r $OLDPWD/FFmpeg-8.1-FOSS-SDK-${{ matrix.abi }}.zip include lib/*.so)
-
-      - name: Upload dos artefatos
-        uses: actions/upload-artifact@v6
-        with:
-          name: ffmpeg-${{ matrix.abi }}
-          path: FFmpeg-8.1-FOSS-SDK-*.zip
-          retention-days: 7
-
-  publish-release:
-    needs: build-ffmpeg-foss
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
-    steps:
-      - name: Baixar artefatos
-        uses: actions/download-artifact@v8
-        with:
-          merge-multiple: true
+          build_profile "MuxDemux" \
+            --disable-avdevice \
+            --disable-avfilter \
+            --disable-swscale \
+            --disable-everything \
+            --enable-protocol=file \
+            --enable-demuxer=matroska,mov \
+            --enable-muxer=matroska,mp4 \
+            --enable-parser=h264,hevc,opus \
+            --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,extract_extradata		  
+		  
       - name: Gerar checksums SHA256
-        run: sha256sum FFmpeg-8.1-FOSS-SDK-*.zip > sha256sums.txt
-      - name: Gerar comprovante de origem (Attestation)
-        uses: actions/attest@v4
-        with:
-          subject-path: 'FFmpeg-8.1-FOSS-SDK-*.zip'
+        run: sha256sum FFmpeg-8.1-FOSS-*.zip > sha256sums.txt
+		  
       - name: Publicar na aba Releases
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ffmpeg-foss-v8.1
           name: "FOSS"
           body: |
-            `FFmpeg 8.1 Android Shared SDK (x264 / VP9 / Opus / MP3)`
+            `FFmpeg 8.1 Android LGPL Shared SDKs (SDK / AudioOnly / MuxDemux)`
           files: |
-            FFmpeg-8.1-FOSS-SDK-*.zip
+            FFmpeg-8.1-FOSS-*.zip
             sha256sums.txt
+
+      - name: Limpar execuções antigas do Actions (apenas se o build passou)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_IDS=$(gh api "repos/${{ github.repository }}/actions/runs?status=completed&per_page=100" --jq '.workflow_runs[].id' 2>/dev/null || true)
+          for id in $RUN_IDS; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$id" || true
+          done
