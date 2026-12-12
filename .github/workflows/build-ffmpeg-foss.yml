@@ -18,6 +18,7 @@ jobs:
       actions: write
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - abi: arm64-v8a
@@ -58,7 +59,8 @@ jobs:
           export STRIP=llvm-strip
           export CFLAGS="-Os -pipe -fno-rtti -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIC -Wno-invalid-utf8"
           export CXXFLAGS="$CFLAGS"
-          GH="https://github.com"
+          GH="https://github.""com"
+          SF="https://sourceforge.""net"
 
           git clone --depth 1 "$GH/webmproject/libvpx.git"
           (cd libvpx && ./configure \
@@ -84,7 +86,7 @@ jobs:
             --disable-doc \
             --disable-extra-programs && make -j$(nproc) && make install)
 
-          curl -fL "https://sourceforge.net" -o lame.tar.gz
+          curl -fL "$SF/projects/lame/files/lame/4.1/lame-4.1.tar.gz/download" -o lame.tar.gz
           mkdir -p lame
           tar -xzf lame.tar.gz -C lame --strip-components=1
           (cd lame && ./configure \
@@ -99,7 +101,8 @@ jobs:
         run: |
           export PKG_CONFIG_LIBDIR="$DEPS_PREFIX/lib/pkgconfig"
           WORK_ROOT="$PWD"
-          git clone --depth 1 --branch n8.1 "https://github.com" "$WORK_ROOT/ffmpeg_src"
+          GH="https://github.""com"
+          git clone --depth 1 --branch n8.1 "$GH/FFmpeg/FFmpeg.git" "$WORK_ROOT/ffmpeg_src"
 
           build_profile() {
             PROFILE_NAME="$1"
@@ -109,32 +112,36 @@ jobs:
             rm -rf "$WORK_ROOT/build_work"
             mkdir -p "$WORK_ROOT/build_work"
 
-            (cd "$WORK_ROOT/build_work" && "$WORK_ROOT/ffmpeg_src/configure" \
-              --prefix="$OUT_PREFIX" \
-              --target-os=android \
-              --arch=${{ matrix.arch }} \
-              --cpu=${{ matrix.cpu }} \
-              --cc=$TOOLCHAIN/bin/${{ matrix.clang_target }}-clang \
-              --cxx=$TOOLCHAIN/bin/${{ matrix.clang_target }}-clang++ \
-              --ar=$TOOLCHAIN/bin/llvm-ar \
-              --ranlib=$TOOLCHAIN/bin/llvm-ranlib \
-              --strip=$TOOLCHAIN/bin/llvm-strip \
-              --nm=$TOOLCHAIN/bin/llvm-nm \
-              --pkg-config=pkg-config \
-              --enable-cross-compile \
-              --enable-pic \
-              --extra-cflags="-Os -pipe -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIC -I$DEPS_PREFIX/include" \
-              --extra-ldflags="-Os -L$DEPS_PREFIX/lib -Wl,--gc-sections -Wl,-z,max-page-size=16384 -Wl,-Bsymbolic -s" \
-              --extra-libs="-lmediandk -landroid -llog -lm -lz" \
-              --pkg-config-flags="--static" \
-              --disable-gpl \
-              --enable-shared \
-              --disable-static \
-              --disable-programs \
-              --disable-network \
-              --disable-doc \
-              "$@" || { tail -n 40 ffbuild/config.log; exit 1; }
-              make -j$(nproc) && make install)
+            (
+              cd "$WORK_ROOT/build_work"
+              "$WORK_ROOT/ffmpeg_src/configure" \
+                --prefix="$OUT_PREFIX" \
+                --target-os=android \
+                --arch=${{ matrix.arch }} \
+                --cpu=${{ matrix.cpu }} \
+                --cc=$TOOLCHAIN/bin/${{ matrix.clang_target }}-clang \
+                --cxx=$TOOLCHAIN/bin/${{ matrix.clang_target }}-clang++ \
+                --ar=$TOOLCHAIN/bin/llvm-ar \
+                --ranlib=$TOOLCHAIN/bin/llvm-ranlib \
+                --strip=$TOOLCHAIN/bin/llvm-strip \
+                --nm=$TOOLCHAIN/bin/llvm-nm \
+                --pkg-config=pkg-config \
+                --enable-cross-compile \
+                --enable-pic \
+                --extra-cflags="-Os -pipe -fno-math-errno -fno-trapping-math -ffunction-sections -fdata-sections -fPIC -I$DEPS_PREFIX/include" \
+                --extra-ldflags="-Os -L$DEPS_PREFIX/lib -Wl,--gc-sections -Wl,-z,max-page-size=16384 -Wl,-Bsymbolic -s" \
+                --extra-libs="-lmediandk -landroid -llog -lm -lz" \
+                --pkg-config-flags="--static" \
+                --disable-gpl \
+                --enable-shared \
+                --disable-static \
+                --disable-programs \
+                --disable-network \
+                --disable-doc \
+                "$@" || { tail -n 40 ffbuild/config.log; exit 1; }
+              make -j$(nproc)
+              make install
+            )
 
             $TOOLCHAIN/bin/llvm-strip --strip-unneeded "$OUT_PREFIX/lib/"*.so
             (cd "$OUT_PREFIX" && zip -r "$WORK_ROOT/FFmpeg-8.1-FOSS-${PROFILE_NAME}-${{ matrix.abi }}.zip" include lib/*.so)
@@ -171,7 +178,7 @@ jobs:
       - name: Gerar checksums SHA256
         run: sha256sum FFmpeg-8.1-FOSS-*-${{ matrix.abi }}.zip > sha256sums-${{ matrix.abi }}.txt
 
-      - name: Publicar na aba Releases
+      - name: Publicar direto na Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ffmpeg-foss-v8.1
